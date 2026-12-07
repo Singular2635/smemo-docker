@@ -1,0 +1,10 @@
+# Alles im Repo ist LF (Linux-Container) – Ausnahme: das Windows-Skript.
+* text=auto eol=lf
+*.sh text eol=lf
+install/entrypoint.sh text eol=lf
+Dockerfile text eol=lf
+Dockerfile.installer text eol=lf
+docker-compose.yml text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.ps1 text eol=crlf

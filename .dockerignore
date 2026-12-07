@@ -1,0 +1,16 @@
+# Build-Context klein halten (Dockerfile klont das Projekt selbst).
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+tests
+docs
+README.md
+.env
+.env.example
+*.log
+setup.sh
+setup.ps1
+Dockerfile.installer

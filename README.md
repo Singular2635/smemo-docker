@@ -1,0 +1,187 @@
+# Smemo – Docker-Betrieb (headless)
+
+Dieses Repository enthält **ausschließlich den Docker-Betrieb** von Smemo:
+das api-Image, die Compose-Datei und den Installer-Container. Das Projekt selbst
+(Launcher, Web-UI, Aufnahme-Client, iOS-/Android-App) liegt unverändert in
+[`Singular2635/smemo`](https://github.com/Singular2635/smemo) und läuft dort
+weiterhin eigenständig mit dem Launcher.
+
+> Kurz: **Projekt = `smemo`**, **Container-Betrieb = dieses Repo**. Der
+> Image-Build **klont das Projekt-Repo selbst** – jedes Image ist eigenständig.
+> Solange das Repo privat ist, wird `SMEMO_GIT_TOKEN` benötigt; nach dem
+> Öffentlich-Machen genügt der Clone ohne Token.
+
+## Was hier liegt
+
+| Datei/Ordner | Zweck |
+|---|---|
+| `Dockerfile` | api-Image; klont `smemo@SMEMO_REF` im Build |
+| `docker-compose.yml` | `api` + `ollama` (+ `caddy` im Profil `lan`), benannte Volumes |
+| `Dockerfile.installer` | Installer-Container (Python + git + Docker-CLI) |
+| `install/entrypoint.sh` | Ablauf des Installers: klonen → `.env` → bauen → starten |
+| `setup.sh` / `setup.ps1` | Host-Wrapper: Installer-Image bauen und starten |
+| `smemo_setup/` | Einrichtung ohne Fenster (`.env` schreiben, `setup.json`, CLI) |
+| `tests/` | Tests für `smemo_setup` (pytest) |
+| `.env.example` | Vorlage aller `SMEMO_*`-Werte |
+| `docs/HEADLESS.md` | Ausführlicher Ablauf, Volumes, Backup, Grenzen |
+
+## Voraussetzungen
+
+* Docker Engine/Desktop mit Compose-Plugin (Linux-Container)
+* Internet beim Bauen und Installieren (GitHub, Docker Hub, PyPI, Modelle)
+* Architektur passend zur Zielmaschine (`linux/amd64` bzw. `arm64`)
+
+## Weg 1 – Image direkt bauen und starten
+
+Voraussetzung: `SMEMO_GIT_TOKEN` in der `.env` – nur solange das Projekt-Repo
+privat ist. Nach dem Öffentlich-Machen genügt `cp .env.example .env`.
+
+```bash
+cp .env.example .env            # SMEMO_API_TOKEN setzen (Pflicht)
+docker compose up -d --build --wait
+```
+
+Modell-Download (einmalig, Profil `setup`):
+
+```bash
+docker compose --profile setup run --rm models
+docker compose exec -T ollama ollama pull llama3.1:8b
+```
+
+Oberfläche: `http://127.0.0.1:8080` → zuerst **Zugangs-Token** (aus `.env`),
+dann `admin` + Startpasswort.
+
+Alternativ nur das Image bauen (ohne Compose):
+
+```bash
+docker build -t smemo/api:headless .
+# privates Repo (bis es öffentlich ist):
+docker build -t smemo/api:headless --build-arg SMEMO_GIT_TOKEN=ghp_... .
+# neuester Projektstand ohne Cache:
+docker build -t smemo/api:headless --no-cache .
+```
+
+## Weg 2 – Installer-Container (ohne Python/git auf dem Ziel)
+
+**Linux/macOS**
+
+```bash
+./setup.sh                           # interaktiv (Fragen auf der Konsole)
+./setup.sh -e SMEMO_YES=1            # ohne Rückfragen
+SMEMO_UPDATE=1 ./setup.sh            # bestehende Installation aktualisieren
+```
+
+**Windows (PowerShell, Docker Desktop mit Linux-Containern)**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup.ps1
+```
+
+**Ohne lokale Kopie (nur Docker)**
+
+```bash
+docker build -f Dockerfile.installer -t smemo/installer https://github.com/Singular2635/smemo-docker.git#main
+docker run --rm -it \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v smemo-install:/install \
+  smemo/installer
+```
+
+> Windows: Socket als `//var/run/docker.sock:/var/run/docker.sock` schreiben.
+
+Der Installer klont `smemo@main` nach `/install/smemo` (Volume `smemo-install`),
+kopiert `docker-compose.yml` dorthin, schreibt die `.env`, baut das api-Image aus
+dem geklonten `backend/` und startet die Dienste. Alle Daten liegen in benannten
+Volumes – das Projekt-Verzeichnis dient nur dem Build.
+
+> **Privates Projekt-Repo:** dem Installer einen GitHub-Token mit Lesezugriff
+> mitgeben: `-e SMEMO_GIT_TOKEN=<PAT>` (oder `SMEMO_REPO` bereits mit
+> Zugangsdaten). Ohne Token schlägt der Clone fehl.
+
+## Einrichtungswerte
+
+| Frage/Parameter | Wirkung in der `.env` |
+|---|---|
+| `--port` | `SMEMO_PORT` (Host-Port der Oberfläche) |
+| `--lan` / `--local` | `SMEMO_LAN_BIND`, `SMEMO_PUBLIC_ORIGIN`, `SMEMO_ALLOWED_HOSTS`, `SMEMO_COOKIE_SECURE`, `SMEMO_HSTS_SECONDS` |
+| `--whisper` | `SMEMO_WHISPER_MODEL=/models/whisper/<größe>` |
+| `--llm-model` / `--without-llm` | `SMEMO_OLLAMA_MODEL`, `SMEMO_LLM_BACKEND` (`ollama` bzw. `mock`) |
+| `--db` und `--db-*` | `SMEMO_DB_ENGINE`/`_HOST`/`_PORT`/`_NAME`/`_USER`/`_PASSWORD` |
+| `--admin-password` | `SMEMO_ADMIN_INITIAL_PASSWORD` (leer = Backend erzeugt eins) |
+
+Zusätzlich immer: `SMEMO_API_TOKEN` (zufällig, 48 Zeichen),
+`SMEMO_OLLAMA_URL=http://ollama:11434`.
+
+Unbeaufsichtigt (Server/CI) – direkt mit Docker:
+
+```bash
+docker run --rm -i \
+  -v /var/run/docker.sock:/var/run/docker.sock -v smemo-install:/install \
+  -e SMEMO_YES=1 -e SMEMO_PORT=8080 -e SMEMO_WHISPER_MODEL=small \
+  -e SMEMO_LLM_MODEL=llama3.1:8b -e SMEMO_DB_ENGINE=sqlite \
+  smemo/installer
+```
+
+Mit Datei: `SMEMO_SETUP_CONFIG=/install/setup.json` (Schema:
+`python -m smemo_setup --print-example`).
+
+## LAN/TLS
+
+`certs` und `caddy-conf` müssen im Volume liegen (Launcher-Setup-Assistent des
+Projekts oder `python -m app.certificates` im api-Image). Danach:
+
+```bash
+docker compose --profile lan up -d --wait
+# Oberfläche: https://smemo.lan:8443
+```
+
+## Update
+
+```bash
+# Variante Compose (Weg 1): Projekt neu bauen und Container neu starten
+docker compose build --no-cache
+docker compose up -d --wait
+
+# Variante Installer (Weg 2)
+SMEMO_UPDATE=1 ./setup.sh
+```
+
+## Backup
+
+Alle Daten liegen in benannten Volumes des Compose-Projekts `smemo-headless`:
+
+| Volume | Inhalt |
+|---|---|
+| `smemo-headless_data` | SQLite, Aufnahmen, Exporte, **`keys/master.key`** |
+| `smemo-headless_models` | Whisper + Sprecher-Modelle |
+| `smemo-headless_ollama-models` | Ollama-Modellcache |
+
+```bash
+docker run --rm -v smemo-headless_data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/smemo-data.tgz -C /data .
+```
+
+**`keys/master.key` getrennt sichern** – ohne diese Datei sind verschlüsselte
+Aufnahmen später nicht mehr lesbar.
+
+## Tests und Prüfungen
+
+```bash
+python -m pytest tests -q                            # smemo_setup (Werte, .env, Dialog)
+python -m smemo_setup --print-example                # Beispiel setup.json
+python -m smemo_setup --dry-run --yes --root <ordner>  # zeigt nur geplante Werte
+docker compose config -q                             # Compose gültig?
+```
+
+## Grenzen
+
+* **Socket-Zugriff = Root-Rechte.** Nur auf eigenen Rechnern nutzen.
+* **Internet nötig**: GitHub (Projekt-Klon), Docker Hub (Basis-Images),
+  PyPI (Image-Build), Modell-Downloads. Das Projekt-Repo ist privat →
+  `SMEMO_GIT_TOKEN` setzen, bis es öffentlich ist.
+* **Datenbank**: Auswahl wird als `SMEMO_DB_*` gespeichert; aktiv bleibt
+  **SQLite** (Server-Datenbanken sind im Projekt vorbereitet).
+* **Plattform**: Images sind an die Architektur gebunden (`linux/amd64`/`arm64`).
+* Der Launcher-Betrieb (Desktop) ist **nicht** Teil dieses Repositories – dafür
+  das Projekt-Repository mit `smemo.pyw` verwenden.
+

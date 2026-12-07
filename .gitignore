@@ -1,0 +1,32 @@
+# --- secrets ---------------------------------------------------------------
+.env
+*.secret
+*.token
+# Schlüssel (Master-Key der Verschlüsselung, Zertifikate) – nie ins Repo
+keys/
+*.key
+*.pem
+*.p12
+*.pfx
+certs/
+
+# --- python ----------------------------------------------------------------
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# --- runtime ---------------------------------------------------------------
+data/
+models/
+recordings/
+*.log
+
+# --- editors / os ----------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
