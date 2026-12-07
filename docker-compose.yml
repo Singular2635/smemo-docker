@@ -64,6 +64,7 @@ services:
       SMEMO_DIARIZATION_MODEL_DIR: /models/sherpa
       SMEMO_OLLAMA_URL: ${SMEMO_OLLAMA_URL:-http://ollama:11434}
       SMEMO_CONFIG_FILE: /app/config.json
+      SMEMO_CONFIG_DIR: ${SMEMO_CONFIG_DIR:-}
       SMEMO_API_TOKEN: ${SMEMO_API_TOKEN:?SMEMO_API_TOKEN in .env setzen (python -m smemo_setup)}
       SMEMO_ENABLE_DOCS: ${SMEMO_ENABLE_DOCS:-false}
       SMEMO_LOG_LEVEL: ${SMEMO_LOG_LEVEL:-INFO}

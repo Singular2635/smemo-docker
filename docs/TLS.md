@@ -9,6 +9,27 @@ der `caddy`-Dienst (Compose-Profil `lan`) terminiert HTTPS und leitet an die API
 > bindet sie ein) → Zertifikat erstellen → `--profile lan` starten → CA auf den
 > Geräten installieren.
 
+## 0. Grafik: welche Datei gehört wohin?
+
+```text
+ ERZEUGEN (auf dem Server)                          VERWENDET VON
+ ─────────────────────────                          ─────────────
+ certs/smemo-ca.key  ──signiert──►  certs/server.crt ──┐
+ certs/smemo-ca.crt                 certs/server.key ──┼─► Caddy
+        │                                             └─►  tls /certs/server.crt
+        │  smemo-ca.crt (bzw. .cer) auf JEDES               /certs/server.key
+        │  Client-Gerät kopieren und als CA installieren     = HTTPS :8443
+        ▼
+ Clients (Browser/App): trust store enthält smemo-ca.crt → keine Warnung
+```
+
+| Datei | Wohin? | Zweck |
+|---|---|---|
+| `certs/server.crt` + `certs/server.key` | **nur Server** (Caddy, `/certs`) | TLS des Servers |
+| `certs/smemo-ca.key` | **nur Server**, geheim | signiert das Server-Zertifikat |
+| `certs/smemo-ca.crt` (PEM) / `smemo-ca.cer` (DER) | **jedes Client-Gerät** (trust store) | Verbindung wird vertrauenswürdig |
+| `certs/smemo-server.pfx` | optional (Windows-Import) | Zert + Key + CA in einer Datei |
+
 ## 1. Verzeichnisse anlegen
 
 ```bash
@@ -205,4 +226,10 @@ Dann ohne Override: `docker compose --profile lan up -d --wait`.
   als eine Portfreigabe ist ein **VPN** (WireGuard/Tailscale); für öffentliche
   Erreichbarkeit eignen sich ein vorgeschalteter Reverse-Proxy oder Caddy mit
   ACME/Let's Encrypt und öffentlicher Domain (Port 80/443 erreichbar).
+- **Konfigurationsordner (`config.json` + `.env`):** per Volume `./config` → `/config`
+  binden und `SMEMO_CONFIG_DIR=/config` setzen. Die App liest beides beim Start neu →
+  Änderungen greifen mit `docker compose restart api` (kein Neu-Build nötig).
+- **Nur zum Debuggen – HTTP im LAN:** `SMEMO_BIND_ADDRESS=0.0.0.0` gibt die API
+  unverschlüsselt auf `:8080` frei (**nicht für Produktion**). `SMEMO_LAN_BIND`
+  betrifft nur Caddy (HTTPS `:8443`).
 
