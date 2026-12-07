@@ -114,6 +114,58 @@ docker build -t smemo/api:headless --build-arg SMEMO_GIT_TOKEN=ghp_... .
 docker build -t smemo/api:headless --no-cache .
 ```
 
+## Modelle & Hardware (RAM/VRAM)
+
+In der `.env` wählst du zwei Modelle:
+
+* **Spracherkennung (Whisper):** `SMEMO_WHISPER_MODEL=/models/whisper/<größe>`
+* **KI-Auswertung (lokales LLM über Ollama):** `SMEMO_OLLAMA_MODEL=<ollama-tag>`
+
+Der Launcher (Repo `smemo-server`) ermittelt CPU/RAM/GPU automatisch und schlägt
+passende Modelle vor. Die folgende Übersicht erlaubt dieselbe Entscheidung auch
+headless. Alle Werte sind **Richtwerte** (Whisper als `int8` auf CPU bzw.
+`float16`/`int8_float16` auf NVIDIA-GPU).
+
+### Spracherkennung – Whisper (faster-whisper)
+
+| Modell | Download | RAM (CPU) | VRAM (GPU) | Tempo / Genauigkeit |
+|---|---|---|---|---|
+| `tiny` | ~0,1 GB | ~1 GB | ~1 GB | sehr schnell, geringe Genauigkeit |
+| `base` | ~0,2 GB | ~1 GB | ~1 GB | schnell, einfach |
+| `small` | ~0,5 GB | ~2 GB | ~2 GB | guter Kompromiss (**Standard**) |
+| `medium` | ~1,5 GB | ~4–5 GB | ~4–5 GB | genauer, langsamer |
+| `large-v3` | ~3 GB | ~8–10 GB | ~6–10 GB | beste Genauigkeit, viel Speicher |
+
+**Empfehlung des Launchers** – GPU (NVIDIA, ≥ 4 GB VRAM): `≥10 GB VRAM → large-v3`,
+`≥6 GB → medium`, sonst `small`. Ohne GPU nach RAM: `≥32 GB → medium`,
+`≥16 GB → small`, `≥8 GB → base`, sonst `tiny`.
+
+### KI-Auswertung – Ollama (lokales LLM)
+
+| Modell | RAM/VRAM (Q4) | Einsatz |
+|---|---|---|
+| `llama3.2:1b` | ~2 GB | schwache Hardware (< 8 GB RAM) |
+| `llama3.2:3b` | ~4 GB | ~8 GB RAM |
+| `llama3.1:8b` | ~6–8 GB | ≥ 16 GB RAM (**Standard**) |
+| größere Modelle (z. B. 70B) | ≥ 40 GB | nur starke GPU / Server |
+
+> Für die Auswertung von Transkripten genügt meist `llama3.1:8b`. Modelle werden
+> einmalig geladen: `docker compose --profile setup run --rm models` bzw.
+> `docker compose exec -T ollama ollama pull <tag>`.
+
+### Kurz-Faustregel: welche Hardware reicht?
+
+| Hardware | Whisper | Ollama-LLM | Erfahrung |
+|---|---|---|---|
+| CPU, 8 GB RAM | `base` | `llama3.2:1b` | nutzbar, langsam |
+| CPU, 16 GB RAM | `small` | `llama3.2:3b` | solide |
+| CPU, 32 GB RAM | `medium` | `llama3.1:8b` | gut, ohne GPU |
+| NVIDIA-GPU ≥ 6–8 GB VRAM | `medium`/`large-v3` | `llama3.1:8b` | schnell |
+
+**Grafikbeschleunigung (optional):** Für Whisper/Ollama auf der GPU muss Docker
+Zugriff auf die NVIDIA-GPU haben (NVIDIA Container Toolkit). Ohne GPU läuft alles
+auf der CPU – langsamer, aber vollständig funktionsfähig.
+
 ## Weg 2 – Installer-Container (ohne Python/git auf dem Ziel)
 
 **Linux/macOS**
