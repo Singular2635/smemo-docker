@@ -73,6 +73,25 @@ docker compose version
 **Windows / macOS:** Docker Desktop installieren –
 <https://docs.docker.com/desktop/> (unter Windows „Linux-Container“ verwenden).
 
+## Schnellstart: Setup-Assistent (CLI)
+
+Ein Befehl führt durch alle wichtigen Einstellungen (Token, Admin-Passwort,
+lokal/LAN, TLS **oder** zusätzlich HTTP, Zertifikat lokal/Let's Encrypt/eigenes).
+Er legt `config/` (`config.json` + `.env`) und die `.env` an; Zertifikate werden
+im `smemo/api:headless`-Image erzeugt, die CA-Installation je Betriebssystem wird
+ausgegeben.
+
+```bash
+python setup.py
+# LAN/TLS starten:
+docker compose -f docker-compose.yml -f docker-compose.tls.yml --profile lan up -d --build
+# nur lokal:
+docker compose up -d --build
+```
+
+`config/config.json` ist versioniert (Feineinstellungen); `config/.env` und
+`certs/`/`caddy/` sind **lokal** (gitignored, keine Secrets committen).
+
 ## Weg 1 – Image direkt bauen und starten
 
 Voraussetzung: `SMEMO_GIT_TOKEN` in der `.env` – nur solange das Projekt-Repo

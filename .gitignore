@@ -30,3 +30,8 @@ recordings/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Setup-generierte, lokale Dateien (keine Secrets committen)
+config/.env
+config/.env.*
+caddy/

@@ -64,8 +64,8 @@ services:
       SMEMO_DIARIZATION_MODEL_DIR: /models/sherpa
       SMEMO_OLLAMA_URL: ${SMEMO_OLLAMA_URL:-http://ollama:11434}
       SMEMO_CONFIG_FILE: /app/config.json
-      SMEMO_CONFIG_DIR: ${SMEMO_CONFIG_DIR:-}
-      SMEMO_API_TOKEN: ${SMEMO_API_TOKEN:?SMEMO_API_TOKEN in .env setzen (python -m smemo_setup)}
+      SMEMO_CONFIG_DIR: ${SMEMO_CONFIG_DIR:-/config}
+      SMEMO_API_TOKEN: ${SMEMO_API_TOKEN:?SMEMO_API_TOKEN in .env setzen (python setup.py)}
       SMEMO_ENABLE_DOCS: ${SMEMO_ENABLE_DOCS:-false}
       SMEMO_LOG_LEVEL: ${SMEMO_LOG_LEVEL:-INFO}
       SMEMO_MULTI_USER: ${SMEMO_MULTI_USER:-true}
@@ -98,6 +98,7 @@ services:
     volumes:
       - data:/data
       - models:/models
+      - ./config:/config:ro
     tmpfs:
       - /tmp:rw,size=2g,mode=1777
     read_only: true
@@ -128,6 +129,7 @@ services:
     command: [python, -m, app.tools.prepare_models]
     environment:
       SMEMO_CONFIG_FILE: /app/config.json
+      SMEMO_CONFIG_DIR: ${SMEMO_CONFIG_DIR:-/config}
       SMEMO_DATA_DIR: /data
       SMEMO_MODELS_DIR: /models
       SMEMO_WHISPER_DOWNLOAD_ROOT: /models/whisper
@@ -141,6 +143,7 @@ services:
       HF_HUB_DISABLE_TELEMETRY: "1"
     volumes:
       - models:/models
+      - ./config:/config:ro
     read_only: true
     tmpfs:
       - /tmp:rw,size=1g,mode=1777

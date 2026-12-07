@@ -1,0 +1,7 @@
+# docker-compose.tls.yml – bindet ./certs und ./caddy aus dem Host ein (TLS/LAN).
+# Start: docker compose -f docker-compose.yml -f docker-compose.tls.yml --profile lan up -d
+services:
+  caddy:
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - ./certs:/certs:ro
