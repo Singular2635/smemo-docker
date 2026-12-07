@@ -1,0 +1,208 @@
+# Zugriff aus dem Netz & TLS-Zertifikate (Docker)
+
+Standardmäßig ist Smemo im Container **nur lokal** erreichbar: Die API ist an
+`127.0.0.1` gebunden (`SMEMO_BIND_ADDRESS=127.0.0.1`), Ollama hat gar keinen
+Host-Port. Zugriff von anderen Geräten (LAN/Internet) gibt es **nur über TLS** –
+der `caddy`-Dienst (Compose-Profil `lan`) terminiert HTTPS und leitet an die API.
+
+> Kurzablauf: `.env` (LAN-Variablen) → `certs/` + `caddy/` anlegen (Compose-Override
+> bindet sie ein) → Zertifikat erstellen → `--profile lan` starten → CA auf den
+> Geräten installieren.
+
+## 1. Verzeichnisse anlegen
+
+```bash
+mkdir -p certs caddy
+```
+
+`caddy/Caddyfile` (HTTPS-Reverse-Proxy zur API):
+
+```caddyfile
+{
+	auto_https disable_redirects
+	admin off
+}
+
+https://{$SMEMO_PUBLIC_HOST:smemo.lan}:443, https://localhost:443, https://127.0.0.1:443 {
+	tls /certs/server.crt /certs/server.key
+
+	encode zstd gzip
+
+	reverse_proxy api:8080 {
+		header_up X-Forwarded-Proto https
+		header_up X-Forwarded-Host {host}
+	}
+
+	header {
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+```
+
+## 2. Compose-Override (certs/caddy vom Host einbinden)
+
+Die `docker-compose.yml` nutzt für TLS benannte Volumes (`certs`, `caddy-conf`).
+Zum einfachen Verwalten binden wir lokale Ordner ein – als `docker-compose.tls.yml`:
+
+```yaml
+# docker-compose.tls.yml – bindet ./certs und ./caddy aus dem Host ein.
+services:
+  caddy:
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - ./certs:/certs:ro
+```
+
+Starten dann immer mit beiden Dateien:
+`docker compose -f docker-compose.yml -f docker-compose.tls.yml …`
+
+## 3. Zertifikat erstellen – mehrere Wege
+
+Alle Varianten legen **`certs/server.crt`** und **`certs/server.key`** (PEM) an, mit
+dem Namen aus `SMEMO_PUBLIC_HOST` (z. B. `smemo.lan`). Caddy liest genau diese Dateien.
+
+### 3a) Eigenes Zertifikat – „eigene CA + Server-Zertifikat" mit openssl (empfohlen)
+
+Vorteil: Du hast eine **eigene CA** (`certs/smemo-ca.crt`), die du auf den Geräten
+installierst – danach keine Warnungen mehr.
+
+```bash
+# 1) Eigene CA
+openssl genrsa -out certs/smemo-ca.key 3072
+openssl req -x509 -new -nodes -key certs/smemo-ca.key -sha256 -days 3650 \
+  -out certs/smemo-ca.crt -subj "/CN=Smemo local CA"
+
+# 2) Server-Schlüssel + CSR
+openssl genrsa -out certs/server.key 3072
+openssl req -new -key certs/server.key -out certs/server.csr -subj "/CN=smemo.lan"
+
+# 3) SAN-Datei (Name MUSS zu SMEMO_PUBLIC_HOST passen, IPs mit aufnehmen)
+cat > certs/server.ext <<'EOF'
+subjectAltName=DNS:smemo.lan,IP:192.168.1.20
+basicConstraints=CA:FALSE
+keyUsage=digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+EOF
+
+# 4) Server-Zertifikat mit der CA signieren
+openssl x509 -req -in certs/server.csr -CA certs/smemo-ca.crt -CAkey certs/smemo-ca.key \
+  -CAcreateserial -out certs/server.crt -days 825 -sha256 -extfile certs/server.ext
+```
+
+### 3b) Einfaches Self-Signed-Zertifikat (nur zum Testen)
+
+```bash
+openssl req -x509 -newkey rsa:3072 -sha256 -days 825 -nodes \
+  -keyout certs/server.key -out certs/server.crt \
+  -subj "/CN=smemo.lan" \
+  -addext "subjectAltName=DNS:smemo.lan,IP:192.168.1.20"
+```
+
+Ohne CA-Import zeigt der Browser eine Warnung. Für dauerhaften Betrieb nimm 3a
+(eigene CA) oder ein öffentliches Zertifikat (3d).
+
+### 3c) Zertifikat vom Projekt erzeugen (lokale CA, wie im Launcher)
+
+Das api-Image enthält `app.certificates`. In das lokale `certs/` schreiben:
+
+```bash
+docker compose build api            # einmalig, falls das Image noch fehlt
+docker run --rm --user root \
+  -v "$PWD/certs:/certs" \
+  smemo/api:headless \
+  python -m app.certificates --host smemo.lan --ip 192.168.1.20 --out /certs
+```
+
+Erzeugt `smemo-ca.crt/.cer`, `server.crt`/`server.key`, `smemo-server.pfx` in
+`./certs/`.
+
+### 3d) Vorhandenes / öffentliches Zertifikat einspielen
+
+Hast du bereits ein Zertifikat (z. B. Let's Encrypt oder ein Firmen-Zertifikat),
+lege es als PEM (inkl. Kette) ab:
+
+```bash
+cp /pfad/fullchain.pem certs/server.crt
+cp /pfad/privkey.pem   certs/server.key
+```
+
+Der Name im Zertifikat muss zu `SMEMO_PUBLIC_HOST` passen. Ein öffentlich
+vertrauenswürdiges Zertifikat **erspart die CA-Installation** auf den Geräten –
+setzt aber eine öffentliche Domain voraus (für `smemo.lan`/private IPs gibt es
+kein öffentliches Zertifikat).
+
+## 4. `.env` für LAN/TLS setzen
+
+```dotenv
+SMEMO_LAN_BIND=0.0.0.0
+SMEMO_PUBLIC_HOST=smemo.lan
+SMEMO_PUBLIC_ORIGIN=https://smemo.lan:8443
+SMEMO_ALLOWED_HOSTS=smemo.lan,192.168.1.20
+SMEMO_TLS_PORT=8443
+SMEMO_COOKIE_SECURE=always
+SMEMO_HSTS_SECONDS=31536000
+```
+
+(Außerdem wie immer `SMEMO_API_TOKEN` setzen.)
+
+## 5. Starten
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.tls.yml --profile lan up -d --wait
+# Oberfläche: https://smemo.lan:8443
+```
+
+Es wird nur `SMEMO_TLS_PORT` (→ 443) nach außen veröffentlicht; die API bleibt
+intern auf Loopback. Prüfen (mit installierter CA bzw. `--cacert`):
+
+```bash
+curl --cacert certs/smemo-ca.crt https://smemo.lan:8443/api/health
+```
+
+Danach ist Smemo unter `https://<host>:8443` erreichbar.
+
+## 6. CA auf den Geräten installieren
+
+| System | Vorgehen |
+|---|---|
+| Windows | `smemo-ca.crt` doppelklicken → „Vertrauenswürdige Stammzertifizierungsstellen", oder `certutil -addstore -f Root smemo-ca.crt` |
+| Linux | `sudo cp smemo-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates` (Firefox/Chromium ggf. eigener Speicher) |
+| macOS | Schlüsselbund → „Immer vertrauen", oder `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain smemo-ca.crt` |
+| Android | `smemo-ca.cer` als „CA-Zertifikat" installieren (Einstellungen → Sicherheit) |
+| iOS | `smemo-ca.cer` als Profil installieren → Info → Zertifikatsvertrauen aktivieren |
+
+Hinweis (Mobile-App): Apps vertrauen Nutzer-CAs teils nur mit passender
+`network_security_config`; im System-Browser klappt es in der Regel.
+
+## 7. Benannte Volumes statt Bind-Mount (Alternative)
+
+Ohne Compose-Override kannst du die Dateien in die benannten Volumes des
+Compose-Projekts `smemo-headless` kopieren:
+
+```bash
+# certs -> Volume
+docker run --rm -v smemo-headless_certs:/certs -v "$PWD/certs":/src alpine:3 \
+  sh -c 'cp /src/server.crt /src/server.key /certs/'
+# Caddyfile -> Volume
+docker run --rm -v smemo-headless_caddy-conf:/etc/caddy -v "$PWD/caddy":/src alpine:3 \
+  sh -c 'cp /src/Caddyfile /etc/caddy/Caddyfile'
+```
+
+Dann ohne Override: `docker compose --profile lan up -d --wait`.
+
+## 8. Hinweise
+
+- **Nicht ins Repo committen:** `certs/` (Schlüssel!) gehört nicht ins Git –
+  `.gitignore` prüfen.
+- **Erneuern:** `server.crt`/`server.key` ersetzen und
+  `docker compose … up -d --force-recreate caddy`.
+- **Internet:** Portfreigabe/Reverse-Proxy/DynDNS nötig, HTTPS Pflicht. Sicherer
+  als eine Portfreigabe ist ein **VPN** (WireGuard/Tailscale); für öffentliche
+  Erreichbarkeit eignen sich ein vorgeschalteter Reverse-Proxy oder Caddy mit
+  ACME/Let's Encrypt und öffentlicher Domain (Port 80/443 erreichbar).
+

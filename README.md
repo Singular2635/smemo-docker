@@ -251,6 +251,9 @@ als `certs/server.crt` + `certs/server.key` ins Volume legen (Name = `SMEMO_PUBL
 ein öffentliches Zertifikat (z. B. Let's Encrypt) erspart die CA-Installation, braucht
 aber eine öffentliche Domain.
 
+Ausführliche Schritt-für-Schritt-Anleitung inkl. eigenem Zertifikat (openssl),
+Compose-Override und CA-Installation je Gerät: **[docs/TLS.md](docs/TLS.md)**.
+
 ## Update
 
 ```bash
