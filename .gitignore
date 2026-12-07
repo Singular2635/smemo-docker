@@ -35,3 +35,4 @@ Thumbs.db
 config/.env
 config/.env.*
 caddy/
+!config/.env.example
