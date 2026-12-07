@@ -45,6 +45,16 @@ SMEMO_UPDATE=1 ./setup.sh   # vorhandene Installation aktualisieren
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
+> **Voraussetzung – Docker + Compose:** Auf Linux `docker.io` + `docker-compose-v2`
+> bzw. `docker-ce` + `docker-compose-plugin` installieren (offizielles Repo:
+> <https://docs.docker.com/engine/install/>), dann `sudo systemctl enable --now docker`.
+> Windows/macOS: Docker Desktop – <https://docs.docker.com/desktop/>.
+> Details: Abschnitt „Docker & Docker Compose installieren (Linux)“ in der README.
+
+> **`.env`:** `SMEMO_API_TOKEN` ist **Pflicht** (Zugangs-Token, z. B.
+> `openssl rand -hex 32`); `SMEMO_ADMIN_INITIAL_PASSWORD` ist **optional**
+> (Startpasswort des `admin`-Kontos; leer = Backend erzeugt eines).
+
 Direkt mit Docker (ohne Repo-Kopie auf dem Host):
 
 ```bash

@@ -27,17 +27,70 @@ Aufnahme-Client in `smemo-client` und die mobile App in `smemo-mobile`.
 
 ## Voraussetzungen
 
-* Docker Engine/Desktop mit Compose-Plugin (Linux-Container)
+* Docker Engine/Desktop mit Compose-Plugin (Linux-Container) – siehe
+  [Docker & Docker Compose installieren](#docker--docker-compose-installieren-linux)
 * Internet beim Bauen und Installieren (GitHub, Docker Hub, PyPI, Modelle)
 * Architektur passend zur Zielmaschine (`linux/amd64` bzw. `arm64`)
+
+## Docker & Docker Compose installieren (Linux)
+
+Smemo benötigt **Docker Engine** mit dem **Compose-Plugin** (`docker compose`).
+Auf einem Linux-Server/PC genügt je nach Distribution:
+
+**Debian / Ubuntu**
+```bash
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"     # danach einmal neu anmelden (oder: newgrp docker)
+```
+
+**Fedora / RHEL**
+```bash
+sudo dnf install -y docker docker-compose-plugin
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+```
+
+**Arch Linux**
+```bash
+sudo pacman -S --needed docker docker-compose
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+```
+
+Fehlt `docker-compose-v2` / `docker-compose-plugin` im Paket-Repository, das
+**offizielle Docker-Repository** einrichten: <https://docs.docker.com/engine/install/>
+– es bringt `docker compose` als Plugin mit.
+
+Prüfen, ob alles bereit ist:
+
+```bash
+docker --version
+docker compose version
+```
+
+**Windows / macOS:** Docker Desktop installieren –
+<https://docs.docker.com/desktop/> (unter Windows „Linux-Container“ verwenden).
 
 ## Weg 1 – Image direkt bauen und starten
 
 Voraussetzung: `SMEMO_GIT_TOKEN` in der `.env` – nur solange das Projekt-Repo
 privat ist. Nach dem Öffentlich-Machen genügt `cp .env.example .env`.
 
+In der `.env` **muss** mindestens der Zugangs-Token gesetzt sein; optional lässt
+sich das Startpasswort des `admin`-Kontos vorgeben:
+
+| Variable | Pflicht | Bedeutung |
+|---|---|---|
+| `SMEMO_API_TOKEN` | **ja** | Zugangs-Token (Pre-Secret). Ohne Wert startet die API nicht. Erzeugen: `openssl rand -hex 32` |
+| `SMEMO_ADMIN_INITIAL_PASSWORD` | optional | Startpasswort für `admin` (nur bei neuer, leerer Datenbank). Leer = Backend erzeugt ein Zufallspasswort in `data/initial-admin-password.txt` |
+
 ```bash
-cp .env.example .env            # SMEMO_API_TOKEN setzen (Pflicht)
+cp .env.example .env
+# SMEMO_API_TOKEN auf einen Zufallswert setzen (Pflicht), z. B.:
+#   SMEMO_API_TOKEN=$(openssl rand -hex 32)
+# optional: SMEMO_ADMIN_INITIAL_PASSWORD=<Startpasswort>
 docker compose up -d --build --wait
 ```
 
