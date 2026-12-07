@@ -240,6 +240,17 @@ docker compose --profile lan up -d --wait
 # Oberfläche: https://smemo.lan:8443
 ```
 
+**Zertifikate & Außenzugriff:** Standardmäßig kein Zugriff von außen (API/Ollama nur
+Loopback). Für LAN/TLS `SMEMO_LAN_BIND=0.0.0.0`, `SMEMO_PUBLIC_HOST`,
+`SMEMO_PUBLIC_ORIGIN`, `SMEMO_ALLOWED_HOSTS`, `SMEMO_COOKIE_SECURE=always` setzen.
+Zertifikate erzeugt `python -m app.certificates --host <name> --ip <ip> --out certs`
+(im api-Image) → `smemo-ca.crt/.cer`, `server.crt`/`server.key`, `smemo-server.pfx`
+im `certs`-Volume. **Die CA auf den Geräten installieren** (Windows/Linux/macOS/
+Android/iOS – Anleitung `certs/INSTALL.txt`). Ein **eigenes Zertifikat** (PEM, Kette)
+als `certs/server.crt` + `certs/server.key` ins Volume legen (Name = `SMEMO_PUBLIC_HOST`);
+ein öffentliches Zertifikat (z. B. Let's Encrypt) erspart die CA-Installation, braucht
+aber eine öffentliche Domain.
+
 ## Update
 
 ```bash
