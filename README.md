@@ -84,7 +84,7 @@ sich das Startpasswort des `admin`-Kontos vorgeben:
 | Variable | Pflicht | Bedeutung |
 |---|---|---|
 | `SMEMO_API_TOKEN` | **ja** | Zugangs-Token (Pre-Secret). Ohne Wert startet die API nicht. Erzeugen: `openssl rand -hex 32` |
-| `SMEMO_ADMIN_INITIAL_PASSWORD` | optional | Startpasswort für `admin` (nur bei neuer, leerer Datenbank). Leer = Backend erzeugt ein Zufallspasswort in `data/initial-admin-password.txt` |
+| `SMEMO_ADMIN_INITIAL_PASSWORD` | optional | Startpasswort für `admin` (nur bei neuer, leerer Datenbank). Leer = Standard-Login `admin`/`admin` (bitte danach ändern) |
 
 ```bash
 cp .env.example .env

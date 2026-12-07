@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 
 > **`.env`:** `SMEMO_API_TOKEN` ist **Pflicht** (Zugangs-Token, z. B.
 > `openssl rand -hex 32`); `SMEMO_ADMIN_INITIAL_PASSWORD` ist **optional**
-> (Startpasswort des `admin`-Kontos; leer = Backend erzeugt eines).
+> (Startpasswort des `admin`-Kontos; leer = Standard-Login admin/admin).
 
 Direkt mit Docker (ohne Repo-Kopie auf dem Host):
 
@@ -82,7 +82,7 @@ Der Dialog stellt dieselben Fragen wie der Launcher-Assistent (nur Text):
 | Whisper-Modell | `SMEMO_WHISPER_MODEL=/models/whisper/<größe>` |
 | KI-Auswertung j/n | `SMEMO_OLLAMA_MODEL`, `SMEMO_LLM_BACKEND` (`ollama` bzw. `mock`) |
 | Datenbank | `SMEMO_DB_ENGINE`/`_HOST`/`_PORT`/`_NAME`/`_USER`/`_PASSWORD` |
-| Admin-Startpasswort | `SMEMO_ADMIN_INITIAL_PASSWORD` (leer = Backend erzeugt eins) |
+| Admin-Startpasswort | `SMEMO_ADMIN_INITIAL_PASSWORD` (leer = Standard admin/admin) |
 
 Zusätzlich immer: `SMEMO_API_TOKEN` (zufällig, 48 Zeichen),
 `SMEMO_OLLAMA_URL=http://ollama:11434`.

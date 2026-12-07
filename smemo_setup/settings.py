@@ -341,7 +341,7 @@ def summary(settings: HeadlessSettings, root: Path) -> list[str]:
         (
             "Startpasswort: aus dem Setup"
             if settings.admin_password
-            else "Startpasswort: automatisch erzeugt (<data>/initial-admin-password.txt)"
+            else "Startpasswort: Standard admin/admin (leer)"
         ),
         f"Zugangs-Token: {token or '(fehlt)'}",
         f"Whisper:       {whisper_env_value(settings.whisper_model)}",
