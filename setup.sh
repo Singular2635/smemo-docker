@@ -8,7 +8,7 @@
 #   SMEMO_UPDATE=1 ./setup.sh           # bestehende Installation aktualisieren
 #
 # Zusätzliche Argumente werden an ``docker run`` durchgereicht (z. B. ``-e``).
-# Ohne lokale Kopie: SMEMO_INSTALLER_REPO=https://github.com/Singular2635/smemo-docker.git ./setup.sh
+# Ohne lokale Kopie: SMEMO_INSTALLER_REPO=https://github.com/smemo-app/smemo-docker.git ./setup.sh
 
 set -euo pipefail
 

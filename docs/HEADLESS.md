@@ -13,7 +13,7 @@ Docker Engine/Desktop  ◀── docker.sock ────   python:3.12-slim + g
   Volumes: data, models, ollama-models        └─ docker compose up -d --wait
 ```
 
-Das Projekt-Repository (`Singular2635/smemo`) ist **privat** und bleibt
+Das Server-Repository (`smemo-app/smemo-server`) ist **privat** und bleibt
 unabhängig: es läuft dort weiterhin eigenständig mit dem Launcher (`smemo.pyw`).
 Dieses Repository enthält nur den Container-Betrieb.
 
@@ -49,7 +49,7 @@ Direkt mit Docker (ohne Repo-Kopie auf dem Host):
 
 ```bash
 docker build -f Dockerfile.installer -t smemo/installer \
-  https://github.com/Singular2635/smemo-docker.git#main
+  https://github.com/smemo-app/smemo-docker.git#main
 docker run --rm -it \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v smemo-install:/install \
@@ -131,5 +131,5 @@ docker compose config -q                             # Compose gültig?
   `arm64`).
 * **Socket = Root-Rechte**: nur auf eigenen Maschinen einsetzen.
 * **Projekt getrennt**: Der Launcher-Betrieb ist nicht Teil dieses Repos –
-  dafür `Singular2635/smemo` mit `smemo.pyw` verwenden.
+  dafür `smemo-app/smemo-server` mit `smemo.pyw` verwenden.
 

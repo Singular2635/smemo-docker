@@ -15,7 +15,7 @@
 # Jedes Image ist eigenständig: es klont das Projekt selbst, ein lokaler
 # Projektordner als Build-Context ist nicht nötig.
 
-ARG SMEMO_REPO=https://github.com/Singular2635/smemo.git
+ARG SMEMO_REPO=https://github.com/smemo-app/smemo-server.git
 ARG SMEMO_REF=main
 
 FROM python:3.12-slim AS src

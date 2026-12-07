@@ -18,7 +18,7 @@
 
 set -eu
 
-REPO="${SMEMO_REPO:-https://github.com/Singular2635/smemo.git}"
+REPO="${SMEMO_REPO:-https://github.com/smemo-app/smemo-server.git}"
 REF="${SMEMO_REF:-main}"
 SRC="${SMEMO_SRC:-/install/smemo}"
 COMPOSE="docker-compose.yml"

@@ -1,13 +1,13 @@
 # Smemo – Docker-Betrieb (headless)
 
 Dieses Repository enthält **ausschließlich den Docker-Betrieb** von Smemo:
-das api-Image, die Compose-Datei und den Installer-Container. Das Projekt selbst
-(Launcher, Web-UI, Aufnahme-Client, iOS-/Android-App) liegt unverändert in
-[`Singular2635/smemo`](https://github.com/Singular2635/smemo) und läuft dort
-weiterhin eigenständig mit dem Launcher.
+das api-Image, die Compose-Datei und den Installer-Container. Der Server selbst
+(Backend, Web-UI, Launcher, Ollama) liegt im Repository
+[`smemo-app/smemo-server`](https://github.com/smemo-app/smemo-server); der
+Aufnahme-Client in `smemo-client` und die mobile App in `smemo-mobile`.
 
-> Kurz: **Projekt = `smemo`**, **Container-Betrieb = dieses Repo**. Der
-> Image-Build **klont das Projekt-Repo selbst** – jedes Image ist eigenständig.
+> Kurz: **Server = `smemo-server`**, **Container-Betrieb = dieses Repo**. Der
+> Image-Build **klont das Server-Repo selbst** – jedes Image ist eigenständig.
 > Solange das Repo privat ist, wird `SMEMO_GIT_TOKEN` benötigt; nach dem
 > Öffentlich-Machen genügt der Clone ohne Token.
 
@@ -15,7 +15,7 @@ weiterhin eigenständig mit dem Launcher.
 
 | Datei/Ordner | Zweck |
 |---|---|
-| `Dockerfile` | api-Image; klont `smemo@SMEMO_REF` im Build |
+| `Dockerfile` | api-Image; klont `smemo-server@SMEMO_REF` im Build |
 | `docker-compose.yml` | `api` + `ollama` (+ `caddy` im Profil `lan`), benannte Volumes |
 | `Dockerfile.installer` | Installer-Container (Python + git + Docker-CLI) |
 | `install/entrypoint.sh` | Ablauf des Installers: klonen → `.env` → bauen → starten |
@@ -80,7 +80,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 **Ohne lokale Kopie (nur Docker)**
 
 ```bash
-docker build -f Dockerfile.installer -t smemo/installer https://github.com/Singular2635/smemo-docker.git#main
+docker build -f Dockerfile.installer -t smemo/installer https://github.com/smemo-app/smemo-docker.git#main
 docker run --rm -it \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v smemo-install:/install \
@@ -89,7 +89,7 @@ docker run --rm -it \
 
 > Windows: Socket als `//var/run/docker.sock:/var/run/docker.sock` schreiben.
 
-Der Installer klont `smemo@main` nach `/install/smemo` (Volume `smemo-install`),
+Der Installer klont `smemo-server@main` nach `/install/smemo` (Volume `smemo-install`),
 kopiert `docker-compose.yml` dorthin, schreibt die `.env`, baut das api-Image aus
 dem geklonten `backend/` und startet die Dienste. Alle Daten liegen in benannten
 Volumes – das Projekt-Verzeichnis dient nur dem Build.
