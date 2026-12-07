@@ -185,3 +185,13 @@ docker compose config -q                             # Compose gültig?
 * Der Launcher-Betrieb (Desktop) ist **nicht** Teil dieses Repositories – dafür
   das Projekt-Repository mit `smemo.pyw` verwenden.
 
+
+## Lizenz
+
+**Proprietär – alle Rechte vorbehalten.** Dieses Repository darf ohne vorherige
+schriftliche Zustimmung des Rechteinhabers weder genutzt noch kopiert,
+verändert, verbreitet oder weitergegeben werden. Einzelheiten:
+[`LICENSE`](LICENSE).
+
+Anfragen für eine Nutzung oder Lizenzierung: Steven Zehnder – admin@smztech.ch
+
