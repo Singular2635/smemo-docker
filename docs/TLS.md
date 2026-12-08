@@ -142,6 +142,12 @@ docker run --rm --user root \
 Erzeugt `smemo-ca.crt/.cer`, `server.crt`/`server.key`, `smemo-server.pfx` in
 `./certs/`.
 
+Hostname und alle `--ip`-Werte landen als SAN im Zertifikat (plus `localhost`,
+`127.0.0.1` und `::1`, weil Caddy diese Adressen ebenfalls bedient). Ändern sich
+Hostname oder IPs, stellt der nächste Lauf das Zertifikat **automatisch neu** aus;
+`--force` erzwingt das jederzeit. Danach Caddy neu starten:
+`docker compose … up -d --force-recreate caddy`.
+
 ### 3d) Vorhandenes / öffentliches Zertifikat einspielen
 
 Hast du bereits ein Zertifikat (z. B. Let's Encrypt oder ein Firmen-Zertifikat),
