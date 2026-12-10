@@ -123,6 +123,7 @@ def test_env_values_local_and_llm_off() -> None:
     assert values["SMEMO_LLM_BACKEND"] == "mock"
     assert values["SMEMO_OLLAMA_URL"] == "http://ollama:11434"
     assert values["SMEMO_LAN_BIND"] == "127.0.0.1"
+    assert values["SMEMO_PUBLIC_HOST"] == ""  # wie im Launcher: lokal kein LAN-Name
     assert values["SMEMO_PUBLIC_ORIGIN"] == ""
     assert values["SMEMO_BREAK_GLASS"] == "true"  # lokal bleibt der Token nutzbar
     assert "SMEMO_API_TOKEN" not in values  # Token bleibt erhalten/kommt aus apply

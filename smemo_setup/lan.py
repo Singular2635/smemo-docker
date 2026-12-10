@@ -73,7 +73,7 @@ def build_env_values(lan: LanSettings) -> dict[str, str]:
     values = {
         "SMEMO_LAN_BIND": lan.bind_address,
         "SMEMO_TLS_PORT": str(lan.tls_port),
-        "SMEMO_PUBLIC_HOST": lan.hostname,
+        "SMEMO_PUBLIC_HOST": lan.hostname if lan.enabled else "",
         "SMEMO_PUBLIC_ORIGIN": lan.public_origin,
         "SMEMO_ALLOWED_HOSTS": lan.allowed_hosts() if lan.enabled else "",
         "SMEMO_COOKIE_SECURE": "always" if lan.enabled else "auto",
