@@ -163,6 +163,34 @@ vertrauenswürdiges Zertifikat **erspart die CA-Installation** auf den Geräten 
 setzt aber eine öffentliche Domain voraus (für `smemo.lan`/private IPs gibt es
 kein öffentliches Zertifikat).
 
+### 3e) Zugriff über die IP-Adresse (ohne DNS-Namen)
+
+Caddy bedient **nur die Adressen, die im `Caddyfile` stehen**. Browser senden bei
+IP-Literalen **kein SNI** (RFC 6066 verbietet IP-Adressen im `server_name`) –
+ohne Site-Adresse für die IP bricht Caddy den TLS-Handshake ab, und der Client
+meldet „keine Antwort" (nicht einmal eine Zertifikatswarnung). Für IP-Zugriff:
+
+1. IP als Site-Adresse in `caddy/Caddyfile` ergänzen:
+
+   ```caddyfile
+   https://{$SMEMO_PUBLIC_HOST:smemo.lan}:443, https://localhost:443, https://127.0.0.1:443, https://192.168.1.20:443 {
+   ```
+
+2. Zertifikat **mit** dieser IP als SAN ausstellen (`--ip`, nicht nur `--host` –
+   `--host` landet als DNS-SAN im Zertifikat):
+
+   ```bash
+   docker run --rm --user root -v "$PWD/certs:/certs" smemo/api:headless \
+     python -m app.certificates --host smemo.lan --ip 192.168.1.20 --out /certs --force
+   ```
+
+3. IP in `SMEMO_ALLOWED_HOSTS` aufnehmen (sonst antwortet die API mit
+   `400 Invalid host header`), z. B. `SMEMO_ALLOWED_HOSTS=smemo.lan,192.168.1.20`.
+4. Caddy neu erzeugen: `docker compose … up -d --force-recreate caddy`.
+
+`python setup.py` trägt die im Dialog angegebenen IP-Adressen automatisch als
+Site-Adressen ein.
+
 ## 4. `.env` für LAN/TLS setzen
 
 ```dotenv

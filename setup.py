@@ -105,10 +105,36 @@ def gen_certificate(host: str, ips: list[str]) -> None:
         print("[!] Zertifikatserzeugung fehlgeschlagen (Ausgabe oben).")
 
 
-def write_caddyfile_classic(host: str) -> None:
+def tls_site_addresses(host: str, ips: list[str]) -> str:
+    """Site-Adressen des Caddyfile: Hostname, Loopback und jede angegebene IP.
+
+    Browser senden bei IP-Literalen **kein SNI** (RFC 6066 verbietet IP-Adressen
+    im ``server_name``). Ohne eigene Site-Adresse findet Caddy fuer
+    ``https://<ip>:8443`` kein Zertifikat und bricht den TLS-Handshake ab - der
+    Client meldet dann "keine Antwort" (nicht einmal eine Zertifikatswarnung).
+    Darum wird jede im Assistenten angegebene IP mit aufgenommen.
+    """
+    addresses = [
+        f"https://{{$SMEMO_PUBLIC_HOST:{host}}}:443",
+        "https://localhost:443",
+        "https://127.0.0.1:443",
+    ]
+    for raw in ips:
+        value = (raw or "").strip()
+        if not value:
+            continue
+        # IPv6-Adressen muessen in eckigen Klammern stehen.
+        literal = f"[{value}]" if ":" in value and not value.startswith("[") else value
+        address = f"https://{literal}:443"
+        if address not in addresses:
+            addresses.append(address)
+    return ", ".join(addresses)
+
+
+def write_caddyfile_classic(host: str, ips: list[str] | None = None) -> None:
     content = (
         "{\n\tauto_https disable_redirects\n\tadmin off\n}\n\n"
-        f"https://{{$SMEMO_PUBLIC_HOST:{host}}}:443, https://localhost:443, https://127.0.0.1:443 {{\n"
+        f"{tls_site_addresses(host, ips or [])} {{\n"
         "\ttls /certs/server.crt /certs/server.key\n"
         "\tencode zstd gzip\n"
         "\treverse_proxy api:8080 {\n"
@@ -220,20 +246,23 @@ def main() -> int:
     if lan:
         CERTS.mkdir(parents=True, exist_ok=True)
         if cert_mode.startswith("lokale"):
-            write_caddyfile_classic(host)
+            write_caddyfile_classic(host, ips)
             gen_certificate(host, ips)
             per_os_help()
         elif cert_mode.startswith("Let"):
             write_caddyfile_acme(ask("E-Mail fuer Let's Encrypt", ""), host)
         else:
-            write_caddyfile_classic(host)
+            write_caddyfile_classic(host, ips)
             print("\n[i] Eigenes Zertifikat: lege certs/server.crt und certs/server.key ab (PEM inkl. Kette).")
             print("    Der Name muss zu SMEMO_PUBLIC_HOST passen.")
 
-    addr = f"https://{host}:{env.get('SMEMO_TLS_PORT', '8443')}" if lan else f"http://127.0.0.1:{port}"
+    tls_port = env.get("SMEMO_TLS_PORT", "8443")
+    addr = f"https://{host}:{tls_port}" if lan else f"http://127.0.0.1:{port}"
     print("\n== Fertig ==")
     print(f"  Adresse: {addr}")
     if lan:
+        for ip in ips:
+            print(f"  per IP:  https://{ip}:{tls_port}")
         print("  Start:   docker compose -f docker-compose.yml -f docker-compose.tls.yml --profile lan up -d --build")
     else:
         print("  Start:   docker compose up -d --build")

@@ -270,6 +270,13 @@ als `certs/server.crt` + `certs/server.key` ins Volume legen (Name = `SMEMO_PUBL
 ein öffentliches Zertifikat (z. B. Let's Encrypt) erspart die CA-Installation, braucht
 aber eine öffentliche Domain.
 
+**Zugriff per IP (ohne DNS-Namen):** Caddy bedient nur die Site-Adressen aus
+`caddy/Caddyfile`, und Browser senden bei IP-Literalen kein SNI – ohne IP-Eintrag
+bricht der TLS-Handshake ab („keine Antwort", keine Zertifikatswarnung).
+`python setup.py` trägt die im Dialog genannten IPs automatisch als Site-Adressen
+ein; das Zertifikat braucht die IP zusätzlich als SAN (`--ip`). Details:
+[docs/TLS.md](docs/TLS.md) §3e.
+
 Ausführliche Schritt-für-Schritt-Anleitung inkl. eigenem Zertifikat (openssl),
 Compose-Override und CA-Installation je Gerät: **[docs/TLS.md](docs/TLS.md)**.
 
