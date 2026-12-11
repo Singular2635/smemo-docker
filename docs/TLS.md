@@ -234,6 +234,13 @@ Danach ist Smemo unter `https://<host>:8443` erreichbar.
 Hinweis (Mobile-App): Apps vertrauen Nutzer-CAs teils nur mit passender
 `network_security_config`; im System-Browser klappt es in der Regel.
 
+**Aufnahme-Client (Python, Windows/Linux):** Ein **öffentliches** Zertifikat
+funktioniert ohne Einrichtung (System-Speicher über `truststore`, sonst `certifi`).
+Bei einer **eigenen CA** genügt der Import in den System-Speicher (Tabelle oben) –
+alternativ `smemo-client trust --ca certs/smemo-ca.crt` (Kombi-Bundle),
+`SMEMO_CA_BUNDLE=<pfad>` oder das Feld „CA-Datei" im Einrichtungsdialog.
+Anleitung: `smemo-client` → `client/docs/TLS.md`.
+
 ## 7. Benannte Volumes statt Bind-Mount (Alternative)
 
 Ohne Compose-Override kannst du die Dateien in die benannten Volumes des
